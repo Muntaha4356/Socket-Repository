@@ -12,9 +12,22 @@ if (process.env.NODE_ENV !== "PRODUCTION") {
 }
 
 const app = express();
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://multi-vendor-frontend-hazel.vercel.app",
+  process.env.CLIENT_URL,
+].filter(Boolean).map((origin) => origin.replace(/\/$/, ""));
 
 // 2. Apply middleware right away
-app.use(cors());
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin.replace(/\/$/, ""))) {
+      return callback(null, true);
+    }
+    return callback(new Error("Not allowed by CORS"));
+  },
+  credentials: true,
+}));
 app.use(express.json());
 
 const server = http.createServer(app);
@@ -22,8 +35,9 @@ const server = http.createServer(app);
 // 3. FIX: Instantiate using 'new socketIO.Server' and add CORS configurations
 const io = new socketIO.Server(server, {
   cors: {
-    origin: "*", 
-    methods: ["GET", "POST"]
+    origin: allowedOrigins,
+    methods: ["GET", "POST"],
+    credentials: true,
   }
 });
 
