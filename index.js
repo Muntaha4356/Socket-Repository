@@ -4,7 +4,6 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 
-// 1. Load environment variables immediately at the top
 if (process.env.NODE_ENV !== "PRODUCTION") {
   dotenv.config({
     path: "config/.env",
@@ -18,7 +17,6 @@ const allowedOrigins = [
   process.env.CLIENT_URL,
 ].filter(Boolean).map((origin) => origin.replace(/\/$/, ""));
 
-// 2. Apply middleware right away
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin.replace(/\/$/, ""))) {
@@ -32,7 +30,6 @@ app.use(express.json());
 
 const server = http.createServer(app);
 
-// 3. FIX: Instantiate using 'new socketIO.Server' and add CORS configurations
 const io = new socketIO.Server(server, {
   cors: {
     origin: allowedOrigins,
@@ -45,10 +42,15 @@ app.get("/", (req, res) => {
   res.send("Hello world from socket server!");
 });
 
-let users = [];
+let users = []; //{userid -> sockt id}
 
-const addUser = (userId, socketId) => { // *
-  if (!users.some((user) => user.userId === userId)) {
+const addUser = (userId, socketId) => { 
+  
+  const existingUser = users.find((user) => user.userId === userId);
+
+  if (existingUser) {
+    existingUser.socketId = socketId;
+  } else {
     users.push({ userId, socketId });
   }
 };
@@ -57,12 +59,11 @@ const removeUser = (socketId) => {
   users = users.filter((user) => user.socketId !== socketId);
 };
 
-// 4. FIX: Corrected spelling from 'reciverId' to 'receiverId'
+
 const getUser = (receiverId) => {
   return users.find((user) => user.userId === receiverId);
 };
 
-// Define a message object with a seen property
 const createMessage = ({ senderId, receiverId, text, images }) => ({
   senderId,
   receiverId,
@@ -143,3 +144,4 @@ io.on("connection", (socket) => {
 server.listen(process.env.PORT || 4000, () => {
   console.log(`Server is running on port ${process.env.PORT || 4000}`);
 });
+
